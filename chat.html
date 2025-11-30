@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能聊天室 - 聊天</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 1200px;
+            height: 80vh;
+            max-height: 700px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e1e5e9;
+        }
+        
+        .chat-header h1 {
+            color: #333;
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .current-user {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        .btn-exit {
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-exit:hover {
+            background-color: #ff3838;
+        }
+        
+        .chat-content {
+            display: flex;
+            flex: 1;
+            gap: 20px;
+            overflow: hidden;
+        }
+        
+        .messages-container {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            overflow: hidden;
+        }
+        
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .message.self {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .message.other {
+            align-self: flex-start;
+            background-color: #e9ecef;
+            color: #333;
+        }
+        
+        .message.system {
+            align-self: center;
+            background-color: #e3f2fd;
+            color: #1565c0;
+            font-size: 14px;
+            font-style: italic;
+            padding: 8px 12px;
+            border-radius: 12px;
+        }
+        
+        .message .nickname {
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        .message.self .nickname {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .input-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        
+        .message-input:focus {
+            border-color: #667eea;
+        }
+        
+        .btn-send {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s;
+        }
+        
+        .btn-send:hover {
+            transform: scale(1.05);
+        }
+        
+        .btn-emoji {
+            background-color: #f1f3f4;
+            border: none;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-emoji:hover {
+            background-color: #e8eaed;
+        }
+        
+        .emoji-picker {
+            position: absolute;
+            bottom: 120px;
+            left: 20px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 10px;
+            display: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            max-width: 250px;
+        }
+        
+        .emoji-picker.show {
+            display: grid;
+        }
+        
+        .emoji {
+            font-size: 24px;
+            cursor: pointer;
+            padding: 5px;
+            text-align: center;
+            border-radius: 5px;
+            transition: background-color 0.2s;
+        }
+        
+        .emoji:hover {
+            background-color: #f1f3f4;
+        }
+        
+        .users-container {
+            flex: 1;
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .users-header {
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .users-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .user-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 5px;
+            background-color: white;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+        }
+        
+        .user-item:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .user-item.current {
+            background-color: #e3f2fd;
+            border: 2px solid #667eea;
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .user-name {
+            font-size: 14px;
+            color: #333;
+        }
+        
+        .typing-indicator {
+            font-size: 14px;
+            color: #666;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 90vh;
+                padding: 15px;
+            }
+            
+            .chat-content {
+                flex-direction: column;
+            }
+            
+            .users-container {
+                max-height: 120px;
+            }
+            
+            .messages-container {
+                min-height: 0;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+        
+        /* 滚动条样式 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 3px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>智能聊天室</h1>
+            <div class="user-info">
+                <span class="current-user">当前用户: <span id="nickname"></span></span>
+                <button class="btn-exit" onclick="handleExit()">退出</button>
+            </div>
+        </div>
+        
+        <div class="chat-content">
+            <div class="messages-container">
+                <div id="messages" class="messages"></div>
+                <div class="input-container">
+                    <button class="btn-emoji" onclick="toggleEmojiPicker()">😊</button>
+                    <input type="text" id="message-input" class="message-input" placeholder="输入消息... (支持@电影URL、@川小农命令)" onkeypress="handleKeyPress(event)">
+                    <button class="btn-send" onclick="sendMessage()">➤</button>
+                </div>
+                <div id="emoji-picker" class="emoji-picker">
+                    <!-- Emoji will be generated here -->
+                </div>
+                <div id="typing-indicator" class="typing-indicator" style="display: none;"></div>
+            </div>
+            
+            <div class="users-container">
+                <div class="users-header">在线用户 (共 <span id="user-count">0</span> 人)</div>
+                <div id="users-list" class="users-list"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        // 获取URL参数
+        function getUrlParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+        
+        const nickname = getUrlParam('nickname');
+        const socket = io();
+        let typingTimer = null;
+        
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!nickname) {
+                window.location.href = '/';
+                return;
+            }
+            
+            document.getElementById('nickname').textContent = nickname;
+            
+            // 生成emoji表情
+            generateEmojis();
+            
+            // 加入聊天室
+            socket.emit('join', { nickname: nickname });
+            
+            // 监听WebSocket事件
+            socket.on('join_error', (data) => {
+                alert(data.message);
+                window.location.href = '/';
+            });
+            
+            socket.on('user_joined', (data) => {
+                addMessage(data.message, data.nickname, 'system');
+            });
+            
+            socket.on('user_left', (data) => {
+                addMessage(data.message, data.nickname, 'system');
+            });
+            
+            socket.on('new_message', (data) => {
+                const messageType = data.nickname === nickname ? 'self' : 'other';
+                addMessage(data.message, data.nickname, messageType, data.type, data.parsed_url);
+            });
+            
+            socket.on('update_users', (data) => {
+                updateUsersList(data.users);
+            });
+            
+            socket.on('typing', (data) => {
+                if (data.nickname !== nickname) {
+                    document.getElementById('typing-indicator').textContent = `${data.nickname} 正在输入...`;
+                    document.getElementById('typing-indicator').style.display = 'block';
+                    
+                    clearTimeout(window.typingTimeout);
+                    window.typingTimeout = setTimeout(() => {
+                        document.getElementById('typing-indicator').style.display = 'none';
+                    }, 3000);
+                }
+            });
+        });
+        
+        // 添加消息到聊天区域
+        function addMessage(message, sender, messageType, contentType = 'normal', parsedUrl = '') {
+            const messagesContainer = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', messageType);
+            
+            if (messageType !== 'system') {
+                const nicknameDiv = document.createElement('div');
+                nicknameDiv.classList.add('nickname');
+                nicknameDiv.textContent = sender;
+                messageDiv.appendChild(nicknameDiv);
+            }
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.classList.add('content');
+            
+            // 根据消息类型处理内容
+            if (contentType === 'movie' && messageType !== 'system' && parsedUrl) {
+                // 电影链接处理，添加iframe支持
+                const linkContainer = document.createElement('div');
+                linkContainer.innerHTML = `
+                    <a href="${message}" target="_blank">${message}</a>
+                    <div style="position: relative; width: 400px; height: 400px; background: #000;">
+                        <iframe 
+                            src="${parsedUrl}" 
+                            width="100%" 
+                            height="100%" 
+                            frameborder="0" 
+                            allowfullscreen 
+                            class="movie-iframe"
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        ></iframe>
+                    </div>
+                `;
+                contentDiv.appendChild(linkContainer);
+            } else if (contentType === 'ai_query' && messageType !== 'system') {
+                // AI查询处理
+                contentDiv.textContent = message;
+                const responseDiv = document.createElement('div');
+                responseDiv.style.marginTop = '8px';
+                responseDiv.style.fontStyle = 'italic';
+                responseDiv.textContent = '川小农AI: 我是川小农AI助手，功能开发中...';
+                contentDiv.appendChild(responseDiv);
+            } else {
+                // 普通消息，支持emoji
+                contentDiv.textContent = message;
+            }
+            
+            messageDiv.appendChild(contentDiv);
+            messagesContainer.appendChild(messageDiv);
+            
+            // 滚动到底部
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+        
+        // 发送消息
+        function sendMessage() {
+            const messageInput = document.getElementById('message-input');
+            const message = messageInput.value.trim();
+            
+            if (message) {
+                socket.emit('send_message', { nickname: nickname, message: message });
+                messageInput.value = '';
+                
+                // 隐藏输入状态
+                socket.emit('stop_typing', { nickname: nickname });
+            }
+        }
+        
+        // 处理键盘事件
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+            
+            // 处理输入状态
+            if (typingTimer) {
+                clearTimeout(typingTimer);
+            }
+            
+            socket.emit('typing', { nickname: nickname });
+            
+            typingTimer = setTimeout(() => {
+                socket.emit('stop_typing', { nickname: nickname });
+            }, 3000);
+        }
+        
+        // 退出聊天室
+        function handleExit() {
+            socket.emit('leave', { nickname: nickname });
+            window.location.href = '/';
+        }
+        
+        // 更新用户列表
+        function updateUsersList(users) {
+            const usersList = document.getElementById('users-list');
+            const userCount = document.getElementById('user-count');
+            
+            usersList.innerHTML = '';
+            userCount.textContent = users.length;
+            
+            users.forEach(user => {
+                const userItem = document.createElement('div');
+                userItem.classList.add('user-item');
+                if (user === nickname) {
+                    userItem.classList.add('current');
+                }
+                
+                const avatar = document.createElement('div');
+                avatar.classList.add('user-avatar');
+                avatar.textContent = user.charAt(0).toUpperCase();
+                
+                const userName = document.createElement('div');
+                userName.classList.add('user-name');
+                userName.textContent = user;
+                
+                userItem.appendChild(avatar);
+                userItem.appendChild(userName);
+                usersList.appendChild(userItem);
+            });
+        }
+        
+        // 切换表情选择器
+        function toggleEmojiPicker() {
+            const emojiPicker = document.getElementById('emoji-picker');
+            emojiPicker.classList.toggle('show');
+        }
+        
+        // 生成常用emoji
+        function generateEmojis() {
+            const emojiPicker = document.getElementById('emoji-picker');
+            const emojis = ['😊', '😂', '😍', '😎', '😢', '😡', '👍', '👎', '❤️', '🎉', '🔥', '🤔', '🙏', '👏', '😴', '😷'];
+            
+            emojis.forEach(emoji => {
+                const emojiDiv = document.createElement('div');
+                emojiDiv.classList.add('emoji');
+                emojiDiv.textContent = emoji;
+                emojiDiv.onclick = () => {
+                    const messageInput = document.getElementById('message-input');
+                    messageInput.value += emoji;
+                    messageInput.focus();
+                };
+                emojiPicker.appendChild(emojiDiv);
+            });
+        }
+        
+        // 点击页面其他地方关闭表情选择器
+        document.addEventListener('click', (event) => {
+            const emojiPicker = document.getElementById('emoji-picker');
+            const btnEmoji = document.querySelector('.btn-emoji');
+            
+            if (!emojiPicker.contains(event.target) && event.target !== btnEmoji) {
+                emojiPicker.classList.remove('show');
+            }
+        });
+        
+        // 页面关闭时发送离开消息
+        window.addEventListener('beforeunload', () => {
+            socket.emit('leave', { nickname: nickname });
+        });
+    </script>
+</body>
+</html>
